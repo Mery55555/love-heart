@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Love Heart ❤️</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #080808;
+    }
+    canvas {
+      width: min(850px, 100vw);
+      height: min(700px, 100vh);
+      background: #080808;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="heart" width="850" height="700"></canvas>
+  <script>
+    const canvas = document.getElementById("heart");
+    const ctx = canvas.getContext("2d");
+    const phrases = [
+      "I love you", "Je t'aime", "Te amo", "Я тебя люблю",
+      "Kocham cię", "Ich liebe dich", "Ti amo", "Ljubim te",
+      "Seni seviyorum", "Nakupenda", "Volim te", "愛してる",
+      "أحبك", "Ég elska þig", "Mahal kita", "Eu te amo",
+      "사랑해", "T'estimo", "Ik hou van jou",
+      "Мен сені жақсы көремін", "Я люблю тебя"
+    ];
+    const colors = ["#ff554d", "#ff665e", "#ff443d"];
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (let y = -30; y <= 30; y++) {
+      for (let x = -40; x <= 40; x++) {
+        const X = x / 28;
+        const Y = -y / 22;
+        const equation = ((X * X + Y * Y - 1) ** 3) - X * X * Y ** 3;
+
+        if (equation <= 0) {
+          const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          const size = 8 + Math.floor(Math.random() * 3);
+          ctx.fillStyle = color;
+          ctx.font = `bold ${size}px Arial`;
+          ctx.fillText(phrase, 425 + x * 9, 330 + y * 9);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
