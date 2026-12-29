@@ -18,6 +18,7 @@
       width: min(850px, 100vw);
       height: min(700px, 100vh);
       background: #080808;
+      filter: drop-shadow(0 0 10px rgba(255, 70, 70, 0.2));
     }
   </style>
 </head>
@@ -36,25 +37,56 @@
     ];
     const colors = ["#ff554d", "#ff665e", "#ff443d"];
 
+    const particles = [];
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     for (let y = -30; y <= 30; y++) {
       for (let x = -40; x <= 40; x++) {
+        if ((x + y) % 2 !== 0) continue;
         const X = x / 28;
         const Y = -y / 22;
         const equation = ((X * X + Y * Y - 1) ** 3) - X * X * Y ** 3;
 
         if (equation <= 0) {
-          const phrase = phrases[Math.floor(Math.random() * phrases.length)];
-          const color = colors[Math.floor(Math.random() * colors.length)];
-          const size = 8 + Math.floor(Math.random() * 3);
-          ctx.fillStyle = color;
-          ctx.font = `bold ${size}px Arial`;
-          ctx.fillText(phrase, 425 + x * 9, 330 + y * 9);
+          particles.push({
+            x: 425 + x * 9,
+            y: 330 + y * 9,
+            phrase: phrases[Math.floor(Math.random() * phrases.length)],
+            color: colors[Math.floor(Math.random() * colors.length)],
+            size: 11 + Math.floor(Math.random() * 4)
+          });
         }
       }
     }
+
+    function draw(time) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cycle = time % 1000;
+      const doubleBeat =
+        Math.exp(-Math.pow((cycle - 120) / 38, 2)) +
+        0.72 * Math.exp(-Math.pow((cycle - 220) / 48, 2));
+      const beat = 1 + 0.065 * doubleBeat;
+
+      ctx.save();
+      ctx.translate(425, 330);
+      ctx.scale(beat, beat);
+      ctx.translate(-425, -330);
+
+      for (const particle of particles) {
+        ctx.fillStyle = particle.color;
+        ctx.font = `bold ${particle.size}px Arial, "Noto Sans Armenian", sans-serif`;
+        ctx.shadowColor = "rgba(255, 68, 61, 0.35)";
+        ctx.shadowBlur = 3;
+        ctx.fillText(particle.phrase, particle.x, particle.y);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
   </script>
 </body>
 </html>
