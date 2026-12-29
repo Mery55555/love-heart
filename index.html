@@ -68,6 +68,8 @@
     const heartTop = Math.max(...boundary.map(point => point.y));
     const heartBottom = Math.min(...boundary.map(point => point.y));
     let lines = [];
+    let heartScaleX = 1;
+    let heartScaleY = 1;
 
     function resizeCanvas() {
       const ratio = window.devicePixelRatio || 1;
@@ -75,11 +77,16 @@
       canvas.height = Math.round(canvas.clientHeight * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-      const scaleX = canvas.clientWidth * 0.38 / 16;
-      const scaleY = canvas.clientHeight * 0.86 / (heartTop - heartBottom);
-      const rowStep = Math.max(1, 18 / scaleY);
+      const widthFactor = canvas.clientWidth < 600 ? 0.43 : 0.38;
+      const scale = Math.min(
+        canvas.clientWidth * widthFactor / (16 * 1.2),
+        canvas.clientHeight * 0.86 / ((heartTop - heartBottom) * 1.08)
+      );
+      heartScaleX = scale * 1.2;
+      heartScaleY = scale * 1.08;
+      const rowStep = Math.max(1, 18 / heartScaleY);
       const centerX = canvas.clientWidth / 2;
-      const centerY = canvas.clientHeight * 0.513;
+      const centerY = canvas.clientHeight * 0.476;
       let phraseIndex = 0;
       lines = [];
 
@@ -95,37 +102,45 @@
         intersections.sort((a, b) => a - b);
 
         for (let i = 0; i + 1 < intersections.length; i += 2) {
-          const left = centerX + intersections[i] * scaleX;
-          const right = centerX + intersections[i + 1] * scaleX;
+          const left = centerX + intersections[i] * heartScaleX;
+          const right = centerX + intersections[i + 1] * heartScaleX;
           let x = left + 6;
           const items = [];
 
           while (x < right - 6) {
-            const phrase = shuffledPhrases[phraseIndex % shuffledPhrases.length];
             const available = right - 6 - x;
-            let size = 15;
-            ctx.font = `bold ${size}px Arial, "Noto Sans Armenian", sans-serif`;
-            while (ctx.measureText(phrase).width > available && size > 11) {
-              size--;
+            let choice = null;
+            for (let offset = 0; offset < shuffledPhrases.length; offset++) {
+              const phrase = shuffledPhrases[(phraseIndex + offset) % shuffledPhrases.length];
+              let size = 15;
               ctx.font = `bold ${size}px Arial, "Noto Sans Armenian", sans-serif`;
+              while (ctx.measureText(phrase).width > available && size > 11) {
+                size--;
+                ctx.font = `bold ${size}px Arial, "Noto Sans Armenian", sans-serif`;
+              }
+
+              const width = ctx.measureText(phrase).width;
+              if (width <= available) {
+                choice = { phrase, size, width, offset };
+                break;
+              }
             }
 
-            const width = ctx.measureText(phrase).width;
-            if (width > available) break;
+            if (!choice) break;
 
             items.push({
-              phrase,
-              x: x + width / 2,
-              size,
+              phrase: choice.phrase,
+              x: x + choice.width / 2,
+              size: choice.size,
               color: colors[Math.floor(Math.random() * colors.length)]
             });
-            x += width + 14;
-            phraseIndex++;
+            x += choice.width + 14;
+            phraseIndex += choice.offset + 1;
           }
 
           if (items.length) {
             lines.push({
-              y: centerY - y * scaleY,
+              y: centerY - y * heartScaleY,
               items
             });
           }
@@ -146,10 +161,25 @@
 
       ctx.save();
       const centerX = canvas.clientWidth / 2;
-      const centerY = canvas.clientHeight * 0.513;
+      const centerY = canvas.clientHeight * 0.476;
       ctx.translate(centerX, centerY);
       ctx.scale(beat, beat);
       ctx.translate(-centerX, -centerY);
+
+      ctx.beginPath();
+      boundary.forEach((point, index) => {
+        const x = centerX + point.x * heartScaleX;
+        const y = centerY - point.y * heartScaleY;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(255, 68, 61, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.shadowColor = "rgba(255, 68, 61, 0.35)";
+      ctx.shadowBlur = 5;
+      ctx.stroke();
+      ctx.shadowBlur = 1;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
