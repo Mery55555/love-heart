@@ -37,26 +37,60 @@
     ];
     const colors = ["#ff554d", "#ff665e", "#ff443d"];
 
-    const particles = [];
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    const shuffledPhrases = [...phrases].sort(() => Math.random() - 0.5);
+    const lines = [];
+    let phraseIndex = 0;
 
-    for (let y = -30; y <= 30; y++) {
-      for (let x = -40; x <= 40; x++) {
-        if ((x + y) % 2 !== 0) continue;
+    for (let y = -29; y <= 29; y += 3) {
+      let left = Infinity;
+      let right = -Infinity;
+
+      for (let x = -40; x <= 40; x += 0.1) {
         const X = x / 28;
         const Y = -y / 22;
         const equation = ((X * X + Y * Y - 1) ** 3) - X * X * Y ** 3;
-
         if (equation <= 0) {
-          particles.push({
-            x: 425 + x * 9,
-            y: 330 + y * 9,
-            phrase: phrases[Math.floor(Math.random() * phrases.length)],
-            color: colors[Math.floor(Math.random() * colors.length)],
-            size: 11 + Math.floor(Math.random() * 4)
-          });
+          left = Math.min(left, x);
+          right = Math.max(right, x);
         }
+      }
+
+      const lineWidth = (right - left) * 9 - 18;
+      if (!Number.isFinite(lineWidth) || lineWidth < 70) continue;
+
+      const items = [];
+      let usedWidth = 0;
+      while (phraseIndex < shuffledPhrases.length * 3) {
+        const phrase = shuffledPhrases[phraseIndex % shuffledPhrases.length];
+        let size = 17;
+        ctx.font = `bold ${size}px Arial, "Noto Sans Armenian", sans-serif`;
+        while (ctx.measureText(phrase).width > lineWidth && size > 12) {
+          size--;
+          ctx.font = `bold ${size}px Arial, "Noto Sans Armenian", sans-serif`;
+        }
+
+        const width = ctx.measureText(phrase).width;
+        const gap = items.length ? 18 : 0;
+        if (usedWidth + gap + width > lineWidth) break;
+
+        items.push({
+          phrase,
+          width,
+          size,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+        usedWidth += gap + width;
+        phraseIndex++;
+      }
+
+      if (items.length) {
+        lines.push({
+          y: 330 + y * 9,
+          startX: (425 + left * 9) + ((right - left) * 9 - usedWidth) / 2,
+          items
+        });
       }
     }
 
@@ -74,12 +108,16 @@
       ctx.scale(beat, beat);
       ctx.translate(-425, -330);
 
-      for (const particle of particles) {
-        ctx.fillStyle = particle.color;
-        ctx.font = `bold ${particle.size}px Arial, "Noto Sans Armenian", sans-serif`;
-        ctx.shadowColor = "rgba(255, 68, 61, 0.35)";
-        ctx.shadowBlur = 3;
-        ctx.fillText(particle.phrase, particle.x, particle.y);
+      for (const line of lines) {
+        let x = line.startX;
+        for (const item of line.items) {
+          ctx.fillStyle = item.color;
+          ctx.font = `bold ${item.size}px Arial, "Noto Sans Armenian", sans-serif`;
+          ctx.shadowColor = "rgba(255, 68, 61, 0.35)";
+          ctx.shadowBlur = 2;
+          ctx.fillText(item.phrase, x + item.width / 2, line.y);
+          x += item.width + 18;
+        }
       }
 
       ctx.restore();
